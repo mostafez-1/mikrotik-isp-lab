@@ -1,4 +1,3 @@
-
 # MikroTik ISP Lab: BGP, PPPoE, NAT and PCQ
 
 A two-router ISP lab built with MikroTik RouterOS in VirtualBox. R1 and R2 are connected with four eBGP sessions, and R2 acts as the customer-facing router with a PPPoE server, NAT and PCQ bandwidth management.
@@ -12,7 +11,7 @@ A two-router ISP lab built with MikroTik RouterOS in VirtualBox. R1 and R2 are c
 
 - Four links between R1 and R2, one per VLAN (VLAN 500 to 503)
 - Link subnets: 192.168.150.x to 192.168.153.x
-- Customer network: 192.168.150.0/24
+- Customer network: 10.10.10.0/24
 
 ## What I configured
 
@@ -34,31 +33,31 @@ Two PCQ queue types (upload and download) applied through a simple queue.
 ## Key commands
 
 **IP pool and PPP**
-/ip pool add name=pppoe-pool ranges=192.168.150.10-192.168.150.250
-/ppp profile add name=pppoe-profile local-address=192.168.150.1 remote-address=pppoe-pool dns-server=8.8.8.8,1.1.1.1 only-one=yes
+```
+/ip pool add name=pppoe-pool ranges=10.10.10.10-10.10.10.200
+/ppp profile add name=pppoe-profile local-address=10.10.10.1 remote-address=pppoe-pool dns-server=8.8.8.8,1.1.1.1 only-one=yes
 /ppp secret add name=user1 password=xxxx service=pppoe profile=pppoe-profile
 /interface pppoe-server server add service-name=ISP-PPPoE interface="R2 pppoe" default-profile=pppoe-profile disabled=no
-
-
+```
 
 **NAT**
-/ip firewall nat add chain=srcnat src-address=192.168.150.0/24 out-interface=R2-To-R1 action=masquerade
-
-
+```
+/ip firewall nat add chain=srcnat src-address=10.10.10.0/24 out-interface=R2-To-R1 action=masquerade
+```
 
 **PCQ and queue**
+```
 /queue type add name=pcq-down kind=pcq pcq-classifier=dst-address pcq-rate=0
 /queue type add name=pcq-up kind=pcq pcq-classifier=src-address pcq-rate=0
-/queue simple add name=pppoe-all target=192.168.150.0/24 max-limit=20M/20M queue=pcq-up/pcq-down
-
-
+/queue simple add name=pppoe-all target=10.10.10.0/24 max-limit=20M/20M queue=pcq-up/pcq-down
+```
 
 **Advertising the customer network over BGP**
-/ip firewall address-list add list=BGP-ADV address=192.168.150.0/24
-/ip route add dst-address=192.168.150.0/24 blackhole
+```
+/ip firewall address-list add list=BGP-ADV address=10.10.10.0/24
+/ip route add dst-address=10.10.10.0/24 blackhole
 /routing bgp connection set BGP-500 output.network=BGP-ADV
-
-
+```
 (repeated for BGP-501, BGP-502 and BGP-503)
 
 ## Screenshots
@@ -66,46 +65,39 @@ Two PCQ queue types (upload and download) applied through a simple queue.
 ### R1
 
 **BGP sessions (all four Established)**
-![R1 BGP sessions](screenshots/R-1-bgp-sessions.png)
+
+![R1 BGP sessions](screenshots/R-1%20bgp%20session.png)
 
 **Customer network learned over BGP**
-![R1 BGP routes](screenshots/R-1-routes-session.png)
+![R1 routes](screenshots/R-1%20routes%20session.png)
 
-**Interfaces**
-![R1 interfaces](screenshots/r1-interfaces.png)
+**VLAN interfaces**
+![R1 VLAN](screenshots/R-1%20VLAN.png)
 
 ### R2
 
 **IP pool**
-![R2 IP pool](screenshots/R-2-ip-POOL.png)
+![R2 IP pool](screenshots/R-2%20ip%20POOL.png)
 
 **PPP profile**
-![R2 PPP profile](screenshots/r2-ppp-profile.png)
+![R2 PPP profile](screenshots/R-2%20PPP%20Profile.png)
 
 **PPP secrets**
-![R2 PPP secrets](screenshots/r2-ppp-secret.png)
+![R2 PPP secrets](screenshots/R-2%20PPP%20Secret.png)
 
 **PPPoE server**
-![R2 PPPoE server](screenshots/r2-pppoe-server.png)
+![R2 PPPoE server](screenshots/R-2%20PPPOE%20Server.png)
 
 **NAT**
-![R2 NAT](screenshots/r2-nat.png)
+![R2 NAT](screenshots/R-2%20NAT.png)
 
 **PCQ queue types**
-![R2 PCQ](screenshots/r2-pcq.png)
+![R2 PCQ](screenshots/R-2%20PCQ.png)
 
 **Simple queue**
-![R2 simple queue](screenshots/r2-simple-queue.png)
-
-## Config files
-
-- [R1-config.rsc](R1-config.rsc)
-- [R2-config.rsc](R2-config.rsc)
-
-Passwords have been removed from the exported files.
+![R2 simple queue](screenshots/R-2%20Simple%20Q.png)
 
 ## Tools used
-
 MikroTik RouterOS, VirtualBox, Winbox
 
 ## Author
